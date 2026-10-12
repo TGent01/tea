@@ -12,7 +12,7 @@ CONFIG = {
     'sequence_length': 40,       # frames por video (debe coincidir con extraer_frame.py)
     'image_size': 64,            # alto/ancho de cada frame en píxeles
     'test_size': 0.2,            # proporción de validación dentro del set de entrenamiento
-    'seed': 42,                  # semilla fija, para que una misma corrida sea reproducible
+    'seed': 80,                  # semilla fija, para que una misma corrida sea reproducible
 
     # --- Entrenamiento ---
     'batch_size': 8,

@@ -18,7 +18,7 @@ from config import CONFIG
 #   (a) aparece una semilla con accuracy MAYOR que la mejor guardada
 #       (se guarda como nueva mejor semilla), o
 #   (b) el promedio acumulado de accuracy de la búsqueda llega a UMBRAL_PROMEDIO.
-SEMILLA_MAX = 80
+SEMILLA_MAX = 85
 UMBRAL_PROMEDIO = 0.6
 ARCHIVO_MEJOR_SEMILLA = "mejor_semilla.json"
 
@@ -26,12 +26,12 @@ ARCHIVO_MEJOR_SEMILLA = "mejor_semilla.json"
 # regularización definidos en config.py; "pesada" es la variante alternativa
 # (BatchNormalization + más regularización).
 CONFIGS = {
-    #"liviana": dict(
-     #  usar_bn=CONFIG['usar_batch_norm'],
-      #dropout_cnn=CONFIG['dropout_cnn'],
-      #  dropout_lstm=CONFIG['dropout_lstm'],
-       # l2_reg=CONFIG['l2_reg'],
-    #),
+    "liviana": dict(
+     usar_bn=CONFIG['usar_batch_norm'],
+      dropout_cnn=CONFIG['dropout_cnn'],
+      dropout_lstm=CONFIG['dropout_lstm'],
+       l2_reg=CONFIG['l2_reg'],
+    ),
     "pesada": dict(
         usar_bn=True, dropout_cnn=0.3, dropout_lstm=0.4, l2_reg=1e-4
     ),
@@ -68,6 +68,7 @@ etiquetas_enteras = np.argmax(y_train_full, axis=1)
 
 def entrenar_y_evaluar(params, semilla):
     """Entrena un modelo con la semilla dada y devuelve (accuracy, y_pred) en test."""
+    keras.backend.clear_session()   # limpia el modelo y los grafos anteriores
     keras.utils.set_random_seed(semilla)
 
     # Mismo split de datos en todas las corridas (random_state de config.py);
@@ -122,25 +123,15 @@ for nombre, params in CONFIGS.items():
     accuracies = [mejor["accuracy"]]
     motivo = f"se llegó a la semilla {SEMILLA_MAX} sin cumplir ninguna condición de parada"
 
-    for semilla in range(mejor["semilla"] + 1, SEMILLA_MAX + 1):
+    for semilla in range(80, SEMILLA_MAX + 1):
+        
         acc, y_pred = entrenar_y_evaluar(params, semilla)
         accuracies.append(acc)
         promedio = float(np.mean(accuracies))
         print(f"[{nombre}] semilla {semilla}: accuracy={acc:.4f} | "
-              f"promedio acumulado={promedio:.4f} | mejor guardada={mejor['accuracy']:.4f} "
-              f"(semilla {mejor['semilla']})")
+              f"promedio acumulado={promedio:.4f} ")
 
-        if acc > mejor["accuracy"] + 1e-9:
-            mejor = {"semilla": semilla, "accuracy": round(float(acc), 4)}
-            mejores[nombre] = mejor
-            guardar_mejores(mejores)
-            print(classification_report(y_real, y_pred, target_names=CLASES, zero_division=0))
-            motivo = f"nueva mejor semilla encontrada: {semilla} ({acc:.4f})"
-            break
-
-        if promedio >= UMBRAL_PROMEDIO:
-            motivo = f"promedio acumulado {promedio:.4f} >= {UMBRAL_PROMEDIO}"
-            break
+        
 
     resumen[nombre] = (mejor, float(np.mean(accuracies)), len(accuracies) - 1, motivo)
 

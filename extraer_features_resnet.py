@@ -4,8 +4,10 @@ from keras.layers import Input, TimeDistributed, Resizing, Rescaling, Lambda
 from keras.applications import ResNet50
 from keras.applications.resnet50 import preprocess_input
 
-SEQUENCE_LENGTH = 40
-IMAGE_HEIGHT, IMAGE_WIDTH = 64, 64
+from config import CONFIG
+
+SEQUENCE_LENGTH = CONFIG['sequence_length']
+IMAGE_HEIGHT = IMAGE_WIDTH = CONFIG['image_size']
 CANALES = 3
 RESNET_INPUT_SIZE = 224
 
@@ -36,23 +38,35 @@ def main():
         X = np.load(f"dataset_listo/X_{split}.npy")
         print(f"  Entrada: {X.shape}")
 
-        # Procesar de a pocos videos por vez para no acumular todo en memoria
-        features = []
-        LOTE = 4
-        for i in range(0, len(X), LOTE):
-            lote = X[i:i + LOTE]
-            feats = extractor.predict(lote, verbose=0)
-            features.append(feats)
-            print(f"  {min(i + LOTE, len(X))}/{len(X)} videos procesados")
-
-        features = np.concatenate(features, axis=0)
+        features = _extraer_en_lotes(extractor, X)
         print(f"  Salida: {features.shape}")
         np.save(f"dataset_listo/X_{split}_resnet_features.npy", features)
 
+        # Solo para 'train': también extraemos las características de la
+        # versión espejada horizontalmente, para poder aplicar el mismo
+        # aumento de datos que usa el pipeline de la CNN propia. No se hace
+        # para 'test' porque el test nunca debe aumentarse.
+        if split == "train":
+            print("  Procesando versión espejada (para aumento de datos)...")
+            X_espejo = np.flip(X, axis=3)  # eje 3 = ancho del frame (formato N,T,H,W,C)
+            features_espejo = _extraer_en_lotes(extractor, X_espejo)
+            np.save("dataset_listo/X_train_resnet_features_espejo.npy", features_espejo)
+            print(f"  Salida (espejo): {features_espejo.shape}")
+
     print("\nListo. Características guardadas como:")
     print("  dataset_listo/X_train_resnet_features.npy")
+    print("  dataset_listo/X_train_resnet_features_espejo.npy")
     print("  dataset_listo/X_test_resnet_features.npy")
     print("(las etiquetas y_train.npy / y_test.npy / clases.txt son las mismas de siempre)")
+
+
+def _extraer_en_lotes(extractor, X, lote=4):
+    features = []
+    for i in range(0, len(X), lote):
+        feats = extractor.predict(X[i:i + lote], verbose=0)
+        features.append(feats)
+        print(f"    {min(i + lote, len(X))}/{len(X)} videos procesados")
+    return np.concatenate(features, axis=0)
 
 
 if __name__ == "__main__":
