@@ -12,7 +12,7 @@ CONFIG = {
     'sequence_length': 40,       # frames por video (debe coincidir con extraer_frame.py)
     'image_size': 64,            # alto/ancho de cada frame en píxeles
     'test_size': 0.2,            # proporción de validación dentro del set de entrenamiento
-    'seed': 80,                  # semilla fija, para que una misma corrida sea reproducible
+    'seed': 42,                  # semilla fija, para que una misma corrida sea reproducible
 
     # --- Entrenamiento ---
     'batch_size': 8,
@@ -20,6 +20,20 @@ CONFIG = {
     'clipnorm': 1.0,             # recorte de gradiente, protección extra con este learning rate
     'epochs': 100,
     'early_stopping_patience': 15,
+
+    # --- Preprocesamiento de frames (extraer_frame.py / preprocesamiento.py) ---
+    # Si cambiás estos valores hay que volver a correr extraer_frame.py,
+    # construir_dataset.py (y extraer_features_resnet.py para ResNet).
+    'frames_dir': 'Frames_TEA_yolo_clahe',  # carpeta de salida de los frames; usar 'Frames_TEA'
+                                            # si ambos filtros están desactivados
+    'usar_yolo': True,           # recortar un cuadrado centrado en la persona detectada
+    'yolo_modelo': 'yolov8n.pt', # yolov8n = el más liviano; yolov8s/m más precisos y lentos
+    'yolo_conf': 0.25,           # confianza mínima de detección
+    'yolo_margen': 0.25,         # margen extra alrededor de la caja (0.25 = 25 %)
+    'yolo_suavizado': 0.6,       # 0 = sin suavizado; más alto = recorte más estable
+    'usar_clahe': True,          # mejora de contraste local (CLAHE sobre canal L de LAB)
+    'clahe_clip_limit': 2.0,
+    'clahe_tile_grid': 8,
 
     # --- Augmentation ---
     # Solo espejo horizontal por ahora (ver entrenar_modelo.py). Si se agregan

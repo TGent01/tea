@@ -3,11 +3,13 @@ import os
 import csv
 import numpy as np
 
+from config import CONFIG
+from preprocesamiento import CentradorYOLO, preprocesar_secuencia
+
 INPUT_DIR = "Dataset_TEA"
-OUTPUT_DIR = "Frames_TEA"
+OUTPUT_DIR = CONFIG['frames_dir']   # ver config.py (YOLO + CLAHE)
 LABELS_CSV = "labels_TEA.csv"   # no, categoria, video_id, url, duration_s, start_time, end_time, start_sec, end_sec
-SEQUENCE_LENGTH = 40
-IMAGE_HEIGHT, IMAGE_WIDTH = 64, 64
+SEQUENCE_LENGTH = CONFIG['sequence_length']
 
 # Margen opcional (en segundos) para tomar un poco de contexto antes/despues
 # del intervalo etiquetado. Dejar en 0 si quieres usar exactamente el
@@ -30,6 +32,10 @@ def cargar_etiquetas(ruta_csv):
 
 if not os.path.exists(OUTPUT_DIR):
     os.makedirs(OUTPUT_DIR)
+
+print(f"Preprocesamiento: YOLO={CONFIG['usar_yolo']}, CLAHE={CONFIG['usar_clahe']} "
+      f"-> salida en '{OUTPUT_DIR}'")
+centrador = CentradorYOLO() if CONFIG['usar_yolo'] else None  # el modelo se carga una sola vez
 
 etiquetas = cargar_etiquetas(LABELS_CSV)
 print(f"Etiquetas cargadas: {len(etiquetas)} videos con ventana de comportamiento.")
@@ -87,9 +93,9 @@ for categoria in categorias:
 
         intervalos = np.linspace(frame_inicio, frame_fin, SEQUENCE_LENGTH, dtype=int)
 
-        frames_guardados = []  # guarda los arrays ya redimensionados, en orden
+        frames_crudos = []  # frames a resolución original, en orden
         for frame_idx in intervalos:
-            frame_resized = None
+            frame_leido = None
 
             # Intentar leer el frame exacto y, si falla, retroceder unos
             # pocos frames (hasta 5) antes de darlo por perdido. Esto cubre
@@ -100,20 +106,30 @@ for categoria in categorias:
                 cap.set(cv2.CAP_PROP_POS_FRAMES, idx_intento)
                 ret, frame = cap.read()
                 if ret:
-                    frame_resized = cv2.resize(frame, (IMAGE_WIDTH, IMAGE_HEIGHT))
+                    frame_leido = frame
                     break
 
-            if frame_resized is not None:
-                frames_guardados.append(frame_resized)
-            elif frames_guardados:
+            if frame_leido is not None:
+                frames_crudos.append(frame_leido)
+            elif frames_crudos:
                 # Ni con reintentos se pudo leer: repetir el último frame
                 # válido para no perder la posición en la secuencia.
-                frames_guardados.append(frames_guardados[-1])
+                frames_crudos.append(frames_crudos[-1])
 
         # Si aun así faltan frames al final (p.ej. el primer frame del video
         # tampoco se pudo leer), rellenar repitiendo el último disponible.
-        while frames_guardados and len(frames_guardados) < SEQUENCE_LENGTH:
-            frames_guardados.append(frames_guardados[-1])
+        while frames_crudos and len(frames_crudos) < SEQUENCE_LENGTH:
+            frames_crudos.append(frames_crudos[-1])
+
+        # Centrado con YOLO + CLAHE + redimensionado (según config.py)
+        detectados = None
+        if frames_crudos:
+            frames_guardados, detectados = preprocesar_secuencia(frames_crudos, centrador)
+        else:
+            frames_guardados = []
+        if detectados is not None:
+            print(f"    YOLO detectó persona en {detectados}/{len(frames_crudos)} frames"
+                  + ("  [SIN detecciones: se usó el frame completo]" if detectados == 0 else ""))
 
         for frame_count, frame_resized in enumerate(frames_guardados):
             nombre_frame = f"frame_{frame_count:02d}.jpg"

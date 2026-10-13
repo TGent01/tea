@@ -4,11 +4,11 @@ import numpy as np
 from sklearn.model_selection import train_test_split
 from keras.utils import to_categorical
 
+from config import CONFIG
 
-
-FRAMES_DIR = "Frames_TEA"
-SEQUENCE_LENGTH = 40
-IMAGE_HEIGHT, IMAGE_WIDTH = 64, 64
+FRAMES_DIR = CONFIG['frames_dir']   # misma carpeta que escribe extraer_frame.py
+SEQUENCE_LENGTH = CONFIG['sequence_length']
+IMAGE_HEIGHT = IMAGE_WIDTH = CONFIG['image_size']
 
 # Orden fijo de clases: importante para que el mapeo índice -> clase
 # sea siempre el mismo entre distintas ejecuciones.
