@@ -12,7 +12,7 @@ CONFIG = {
     'sequence_length': 40,       # frames por video (debe coincidir con extraer_frame.py)
     'image_size': 64,            # alto/ancho de cada frame en píxeles
     'test_size': 0.2,            # proporción de validación dentro del set de entrenamiento
-    'seed': 42,                  # semilla fija, para que una misma corrida sea reproducible
+    'seed': 80,                  # semilla fija, para que una misma corrida sea reproducible
 
     # --- Entrenamiento ---
     'batch_size': 8,
@@ -21,11 +21,17 @@ CONFIG = {
     'epochs': 100,
     'early_stopping_patience': 15,
 
+    
+    # También se pueden pasar por consola: python entrenar_multiples_semillas.py 0 10
+    'semilla_inicio':  40,
+    'semilla_fin': 59,
+    'umbral_accuracy': 0.6,
+
     # --- Preprocesamiento de frames (extraer_frame.py / preprocesamiento.py) ---
     # Si cambiás estos valores hay que volver a correr extraer_frame.py,
     # construir_dataset.py (y extraer_features_resnet.py para ResNet).
-    'frames_dir': 'Frames_TEA_yolo_clahe',  # carpeta de salida de los frames; usar 'Frames_TEA'
-                                            # si ambos filtros están desactivados
+    'frames_dir': 'Frames_TEA_preprocesado',  # carpeta de salida de los frames; usar 'Frames_TEA'
+                                # si ambos filtros están desactivados y Frames_TEA_preprocesado si no Frames_TEA
     'usar_yolo': True,           # recortar un cuadrado centrado en la persona detectada
     'yolo_modelo': 'yolov8n.pt', # yolov8n = el más liviano; yolov8s/m más precisos y lentos
     'yolo_conf': 0.25,           # confianza mínima de detección
