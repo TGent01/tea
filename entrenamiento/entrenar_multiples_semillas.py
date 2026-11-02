@@ -6,8 +6,8 @@ Guarda el MODELO ENTRENADO de mejor accuracy (no solo la semilla), porque volver
 entrenar con la misma semilla no garantiza el mismo resultado.
 
 Uso:
-    python entrenar_multiples_semillas.py            # rango definido en config.py
-    python entrenar_multiples_semillas.py 0 10       # semillas 0 a 10, ignora config.py
+    python -m entrenamiento.entrenar_multiples_semillas         # rango definido en config.py
+    python -m entrenamiento.entrenar_multiples_semillas 0 10    # semillas 0 a 10, ignora config.py
 """
 import json
 import sys
@@ -19,11 +19,12 @@ from keras.optimizers import Adam
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
 
-from modelo_cnn_lstm import crear_modelo
-from config import CONFIG
+from configuracion import CONFIG
+from entrenamiento.datos import cargar_clases, cargar_split, ruta_resultado
+from modelo.modelo_cnn_lstm import crear_modelo
 
-ARCHIVO_MODELO = "mejor_modelo_semillas.keras"
-ARCHIVO_INFO = "mejor_modelo_semillas.json"
+ARCHIVO_MODELO = ruta_resultado("mejor_modelo_semillas.keras")
+ARCHIVO_INFO = ruta_resultado("mejor_modelo_semillas.json")
 
 semilla_inicio = CONFIG['semilla_inicio']
 semilla_fin = CONFIG['semilla_fin']
@@ -39,13 +40,9 @@ print(f"Configuración usada (config.py):\n{CONFIG}\n")
 print(f"Semillas {semilla_inicio} a {semilla_fin} | umbral de parada: accuracy >= {UMBRAL}\n")
 
 # --- Cargar el dataset una sola vez ---
-X_train_full = np.load("dataset_listo/X_train.npy")
-X_test = np.load("dataset_listo/X_test.npy")
-y_train_full = np.load("dataset_listo/y_train.npy")
-y_test = np.load("dataset_listo/y_test.npy")
-
-with open("dataset_listo/clases.txt", encoding="utf-8") as f:
-    CLASES = f.read().splitlines()
+X_train_full, y_train_full = cargar_split("train")
+X_test, y_test = cargar_split("test")
+CLASES = cargar_clases()
 
 y_real = np.argmax(y_test, axis=1)
 etiquetas_enteras = np.argmax(y_train_full, axis=1)

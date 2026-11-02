@@ -1,5 +1,13 @@
+"""Casos de prueba del submodelo CNN.
+
+Uso (desde la raíz del proyecto):
+    python -m test.test_cnn_extractor
+"""
+import sys
+
 import numpy as np
-from cnn_extractor import crear_cnn_extractor, SEQUENCE_LENGTH, IMAGE_HEIGHT, IMAGE_WIDTH, CANALES
+
+from modelo.cnn_extractor import crear_cnn_extractor, SEQUENCE_LENGTH, IMAGE_HEIGHT, IMAGE_WIDTH, CANALES
 
 resultados = []
 
@@ -59,6 +67,7 @@ def tc_cnn_05_frames_degenerados(extractor):
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8")  # ✔/✘ fallan con la consola cp1252 de Windows
     print("Ejecutando casos de prueba del submodelo CNN...\n")
     extractor = crear_cnn_extractor()
 
@@ -73,7 +82,8 @@ def main():
     for id_caso, nombre, ok in resultados:
         print(f"  {'✔' if ok else '✘'} {id_caso}: {nombre}")
     print(f"\n{pasados}/{total} casos pasaron.")
+    return pasados == total
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(0 if main() else 1)

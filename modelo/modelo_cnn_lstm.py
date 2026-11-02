@@ -1,7 +1,7 @@
 from keras.models import Model
 
-from cnn_extractor import crear_cnn_extractor
-from modelo_lstm import crear_lstm_clasificador
+from modelo.cnn_extractor import crear_cnn_extractor
+from modelo.modelo_lstm import crear_lstm_clasificador
 
 
 def crear_modelo(num_clases, usar_bn=False, dropout_cnn=0.3, dropout_lstm=0.3, l2_reg=0.0):
@@ -15,7 +15,7 @@ def crear_modelo(num_clases, usar_bn=False, dropout_cnn=0.3, dropout_lstm=0.3, l
     Los parámetros por defecto corresponden a la configuración "liviana"
     (sin BatchNormalization) que dio mejores resultados empíricos con este
     dataset. Se pueden ajustar para comparar configuraciones de forma
-    controlada -- ver entrenar_multiples_semillas.py.
+    controlada -- ver entrenamiento/entrenar_multiples_semillas.py.
     """
     extractor = crear_cnn_extractor(usar_bn=usar_bn, dropout=dropout_cnn, l2_reg=l2_reg)
     clasificador = crear_lstm_clasificador(num_clases, dropout=dropout_lstm, l2_reg=l2_reg)

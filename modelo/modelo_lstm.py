@@ -2,7 +2,7 @@ from keras.models import Model
 from keras.layers import Input, LSTM, Dropout, Dense
 from keras.regularizers import l2 as l2_reg_fn
 
-from config import CONFIG
+from configuracion import CONFIG
 
 SEQUENCE_LENGTH = CONFIG['sequence_length']
 FEATURE_DIM = 64  # debe coincidir con la salida del extractor CNN (cnn_extractor.py)
@@ -16,7 +16,7 @@ def crear_lstm_clasificador(num_clases, feature_dim=FEATURE_DIM, dropout=0.3, l2
     entre las clases de conducta.
 
     Parámetros (para poder comparar configuraciones de forma controlada,
-    ver entrenar_multiples_semillas.py):
+    ver entrenamiento/entrenar_multiples_semillas.py):
         dropout: probabilidad de Dropout aplicada después de la LSTM.
         l2_reg: fuerza de la regularización L2 sobre los pesos de la LSTM
             (kernel y recurrente) y de la capa de salida. 0.0 la desactiva.

@@ -1,20 +1,21 @@
 """Compara visualmente frames originales vs. preprocesados (YOLO + CLAHE) de un video.
 
-Uso:
-    python previsualizar_preprocesamiento.py Dataset_TEA/ArmFlapping/v_ArmFlapping_01.mp4
+Uso (desde la raíz del proyecto):
+    python -m preprocesamiento.previsualizar_preprocesamiento Dataset_TEA/ArmFlapping/v_ArmFlapping_01.mp4
 
-Genera 'previsualizacion.jpg': fila superior = frames originales (reescalados),
+Genera 'previsualizacion.jpg' en la carpeta de resultados: fila superior = frames originales (reescalados),
 fila inferior = frames tras el recorte con YOLO + CLAHE, al tamaño que ve la red.
 Sirve para comprobar que el recorte realmente encuadra al niño antes de
 procesar todo el dataset.
 """
+import os
 import sys
 
 import cv2
 import numpy as np
 
-from config import CONFIG
-from preprocesamiento import CentradorYOLO, preprocesar_secuencia
+from configuracion import CONFIG
+from preprocesamiento.preprocesamiento import CentradorYOLO, preprocesar_secuencia
 
 N_FRAMES = 8
 TAM_VISTA = 160
@@ -43,8 +44,10 @@ def main(ruta_video):
 
     fila_orig = np.hstack([a_vista(f) for f in frames])
     fila_proc = np.hstack([a_vista(f) for f in procesados])
-    cv2.imwrite("previsualizacion.jpg", np.vstack([fila_orig, fila_proc]))
-    print("Guardado: previsualizacion.jpg (arriba original, abajo procesado)")
+    os.makedirs(CONFIG['resultados_dir'], exist_ok=True)
+    salida = os.path.join(CONFIG['resultados_dir'], "previsualizacion.jpg")
+    cv2.imwrite(salida, np.vstack([fila_orig, fila_proc]))
+    print(f"Guardado: {salida} (arriba original, abajo procesado)")
 
 
 if __name__ == "__main__":

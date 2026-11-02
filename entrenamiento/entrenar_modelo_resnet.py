@@ -1,29 +1,29 @@
+"""Entrena ResNet50 (congelado) + LSTM con un split fijo, sobre características precalculadas.
+
+Requiere haber corrido antes python -m preprocesamiento.extraer_features_resnet.
+
+Uso (desde la raíz del proyecto):
+    python -m entrenamiento.entrenar_modelo_resnet
+"""
 import numpy as np
 import keras
-from keras.models import Model
-from keras.layers import Input, TimeDistributed, Dense
 from keras.callbacks import EarlyStopping
 from keras.optimizers import Adam
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import classification_report, confusion_matrix
 
-from modelo_lstm import crear_lstm_clasificador
-from config import CONFIG
+from configuracion import CONFIG
+from entrenamiento.datos import cargar_clases, cargar_split, ruta_resultado
+from modelo.modelo_resnet_lstm import crear_modelo_resnet_lstm
 
 keras.utils.set_random_seed(CONFIG['seed'])
 print(f"Configuración usada en esta corrida:\n{CONFIG}\n")
 
-FEATURE_DIM_PROYECCION = 64  # mismo tamaño que usa la CNN propia, para comparar en igualdad de condiciones
-
 # --- Cargar las características ya precalculadas por extraer_features_resnet.py ---
-X_train_full = np.load("dataset_listo/X_train_resnet_features.npy")         # (n, 40, 2048)
-X_train_full_espejo = np.load("dataset_listo/X_train_resnet_features_espejo.npy")
-X_test = np.load("dataset_listo/X_test_resnet_features.npy")
-y_train_full = np.load("dataset_listo/y_train.npy")
-y_test = np.load("dataset_listo/y_test.npy")
-
-with open("dataset_listo/clases.txt", encoding="utf-8") as f:
-    CLASES = f.read().splitlines()
+X_train_full, y_train_full = cargar_split("train", "_resnet_features")          # (n, 40, 2048)
+X_train_full_espejo, _ = cargar_split("train", "_resnet_features_espejo")
+X_test, y_test = cargar_split("test", "_resnet_features")
+CLASES = cargar_clases()
 
 print(f"Clases: {CLASES}")
 print(f"Train (total): {X_train_full.shape}, Test: {X_test.shape}")
@@ -58,18 +58,13 @@ for i, c in enumerate(CLASES):
     print(f"  {c}: {sum(np.argmax(y_tr, axis=1) == i)} train, "
           f"{sum(np.argmax(y_val, axis=1) == i)} val")
 
-# --- Construir el modelo: proyección (entrenable) + LSTM (sin cambios) ---
-entrada = Input(shape=(CONFIG['sequence_length'], 2048), name="features_resnet")
-x = TimeDistributed(Dense(FEATURE_DIM_PROYECCION, activation="relu"), name="proyeccion_64")(entrada)
-
-clasificador = crear_lstm_clasificador(
+# --- Construir el modelo: proyección (entrenable) + LSTM (mismo que la CNN propia) ---
+modelo = crear_modelo_resnet_lstm(
     num_clases=len(CLASES),
-    dropout=CONFIG['dropout_lstm'],
+    feature_dim=X_train_full.shape[-1],
+    dropout_lstm=CONFIG['dropout_lstm'],
     l2_reg=CONFIG['l2_reg'],
-)  # mismo LSTM y misma regularización que la CNN propia
-salida = clasificador(x)
-
-modelo = Model(inputs=entrada, outputs=salida, name="ResNet_LSTM_TEA")
+)
 modelo.compile(
     optimizer=Adam(learning_rate=CONFIG['learning_rate'], clipnorm=CONFIG['clipnorm']),
     loss="categorical_crossentropy",
@@ -96,5 +91,6 @@ print(classification_report(y_real, y_pred, target_names=CLASES, zero_division=0
 print("=== Matriz de confusión ===")
 print(confusion_matrix(y_real, y_pred))
 
-modelo.save("modelo_resnet_lstm_TEA.keras")
-print("\nModelo guardado como modelo_resnet_lstm_TEA.keras")
+ruta_modelo = ruta_resultado("modelo_resnet_lstm_TEA.keras")
+modelo.save(ruta_modelo)
+print(f"\nModelo guardado como {ruta_modelo}")

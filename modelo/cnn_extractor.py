@@ -4,7 +4,7 @@ from keras.layers import (
 )
 from keras.regularizers import l2 as l2_reg_fn
 
-from config import CONFIG
+from configuracion import CONFIG
 
 SEQUENCE_LENGTH = CONFIG['sequence_length']
 IMAGE_HEIGHT = IMAGE_WIDTH = CONFIG['image_size']
@@ -43,7 +43,7 @@ def crear_cnn_extractor(usar_bn=False, dropout=0.3, l2_reg=0.0):
     (forma de salida: (SEQUENCE_LENGTH, 64)).
 
     Parámetros (para poder comparar configuraciones de forma controlada,
-    ver entrenar_multiples_semillas.py):
+    ver entrenamiento/entrenar_multiples_semillas.py):
         usar_bn: si True, agrega BatchNormalization después de cada
             convolución (patrón Conv-BN-ReLU). Por defecto False, ya que en
             pruebas empíricas con este dataset dio resultados más inestables.

@@ -1,3 +1,8 @@
+"""Entrena la CNN-LSTM con un split fijo train/validación/test y la configuración de config.py.
+
+Uso (desde la raíz del proyecto):
+    python -m entrenamiento.entrenar_modelo
+"""
 import numpy as np
 import keras
 from keras.callbacks import EarlyStopping, ModelCheckpoint
@@ -5,8 +10,9 @@ from keras.optimizers import Adam
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import classification_report, confusion_matrix
 
-from modelo_cnn_lstm import crear_modelo
-from config import CONFIG
+from configuracion import CONFIG
+from entrenamiento.datos import cargar_clases, cargar_split, ruta_resultado
+from modelo.modelo_cnn_lstm import crear_modelo
 
 # --- Semilla fija para reproducibilidad ---
 # Sin esto, cada corrida inicializa los pesos de la red y aplica Dropout de
@@ -19,14 +25,10 @@ keras.utils.set_random_seed(CONFIG['seed'])
 
 print(f"Configuración usada en esta corrida:\n{CONFIG}\n")
 
-# --- Cargar el dataset ya preparado por construir_dataset.py ---
-X_train_full = np.load("dataset_listo/X_train.npy")
-X_test = np.load("dataset_listo/X_test.npy")
-y_train_full = np.load("dataset_listo/y_train.npy")
-y_test = np.load("dataset_listo/y_test.npy")
-
-with open("dataset_listo/clases.txt", encoding="utf-8") as f:
-    CLASES = f.read().splitlines()
+# --- Cargar el dataset ya preparado por preprocesamiento/construir_dataset.py ---
+X_train_full, y_train_full = cargar_split("train")
+X_test, y_test = cargar_split("test")
+CLASES = cargar_clases()
 
 print(f"Clases: {CLASES}")
 print(f"Train (total): {X_train_full.shape}, Test: {X_test.shape}")
@@ -87,7 +89,7 @@ early_stopping = EarlyStopping(
     restore_best_weights=True,
 )
 checkpoint = ModelCheckpoint(
-    "mejor_modelo_TEA.keras",
+    ruta_resultado("mejor_modelo_TEA.keras"),
     monitor="val_accuracy",
     save_best_only=True,
 )
@@ -123,5 +125,6 @@ print(classification_report(y_real, y_pred, target_names=CLASES, zero_division=0
 print("=== Matriz de confusión ===")
 print(confusion_matrix(y_real, y_pred))
 
-modelo.save("modelo_final_TEA.keras")
-print("\nModelo guardado como modelo_final_TEA.keras")
+ruta_modelo = ruta_resultado("modelo_final_TEA.keras")
+modelo.save(ruta_modelo)
+print(f"\nModelo guardado como {ruta_modelo}")

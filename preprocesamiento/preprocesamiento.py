@@ -1,16 +1,17 @@
 """Preprocesamiento de frames: centrado del niño con YOLO + mejora de contraste con CLAHE.
 
 Orden aplicado a cada secuencia de frames de un video (a resolución original):
-    1. YOLO detecta a la persona y se recorta un cuadrado centrado en ella.
+    1. YOLO detecta a la persona y se recorta un cuadrado centrado en ella
+       (un recorte fijo por video, o uno que la sigue frame a frame: ver 'yolo_modo').
     2. CLAHE mejora el contraste local (sobre el canal de luminosidad L, para no alterar los colores).
     3. Se redimensiona a image_size x image_size.
 
-Todos los parámetros se leen de config.py (usar_yolo, usar_clahe, yolo_*, clahe_*).
+Todos los parámetros se leen de configuracion/config.py (usar_yolo, usar_clahe, yolo_*, clahe_*).
 """
 import cv2
 import numpy as np
 
-from config import CONFIG
+from configuracion import CONFIG
 
 
 def aplicar_clahe(frame_bgr, clip_limit=None, tile_grid=None):
@@ -29,21 +30,27 @@ class CentradorYOLO:
     """Detecta a la persona con YOLO y recorta un cuadrado centrado en ella.
 
     Se procesa la secuencia completa de un video de una vez para que el recorte
-    sea estable:
-      - si hay varias personas, arranca con la más grande y luego sigue a la
-        más cercana a la elegida en el frame anterior;
-      - los frames sin detección reutilizan la caja más cercana en el tiempo
-        (los primeros sin detección usan la primera caja encontrada);
-      - la caja se suaviza con un promedio móvil exponencial para evitar
-        saltos bruscos entre frames.
+    sea estable. Si hay varias personas, arranca con la más grande y luego sigue
+    a la más cercana a la elegida en el frame anterior. Después, según 'modo':
+      - 'fijo': un único recorte para todo el video, que abarca todas las cajas
+        de la persona (nunca la corta, aunque se mueva por todo el encuadre);
+      - 'seguimiento': un recorte por frame que sigue a la persona. Los frames
+        sin detección reutilizan la caja más cercana en el tiempo (los primeros
+        usan la primera caja encontrada) y la caja se suaviza con un promedio
+        móvil exponencial para evitar saltos bruscos entre frames.
     Si en todo el video no hay ninguna detección, se devuelven los frames sin recortar.
     """
 
-    def __init__(self, modelo=None, conf=None, margen=None, suavizado=None):
+    MODOS = ('fijo', 'seguimiento')
+
+    def __init__(self, modelo=None, conf=None, margen=None, suavizado=None, modo=None):
         self.nombre_modelo = modelo or CONFIG['yolo_modelo']
         self.conf = CONFIG['yolo_conf'] if conf is None else conf
         self.margen = CONFIG['yolo_margen'] if margen is None else margen
         self.suavizado = CONFIG['yolo_suavizado'] if suavizado is None else suavizado
+        self.modo = modo or CONFIG['yolo_modo']
+        if self.modo not in self.MODOS:
+            raise ValueError(f"yolo_modo debe ser uno de {self.MODOS}, no '{self.modo}'")
         self._yolo = None  # se carga recién en la primera detección
 
     def _detectar(self, frame):
@@ -87,6 +94,11 @@ class CentradorYOLO:
         con_deteccion = sum(c is not None for c in elegidas)
         if con_deteccion == 0:
             return list(frames), 0
+
+        if self.modo == 'fijo':
+            cajas = np.array([c for c in elegidas if c is not None])
+            union = np.array([cajas[:, 0].min(), cajas[:, 1].min(), cajas[:, 2].max(), cajas[:, 3].max()])
+            return [self._recortar(f, union) for f in frames], con_deteccion
 
         # Rellenar huecos: los iniciales con la primera caja, el resto con la última vista
         ultima = next(c for c in elegidas if c is not None)

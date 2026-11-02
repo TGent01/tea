@@ -4,3 +4,7 @@ dataset_listo
 abels_TEA.csv
 mejor_semilla.json
 Untitled-1.ipynb
+__pycache__/
+*.pyc
+Frames_TEA_yolo_clahe
+resultados
