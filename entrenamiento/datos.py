@@ -3,7 +3,7 @@ import os
 
 import numpy as np
 
-from configuracion import CONFIG
+from tea.configuracion import CONFIG
 
 
 def _ruta_dataset(nombre):

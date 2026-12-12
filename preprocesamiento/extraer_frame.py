@@ -12,13 +12,14 @@ Uso (desde la raíz del proyecto):
 """
 import glob
 import os
+import shutil
 
 import cv2
 import numpy as np
 
-from configuracion import CONFIG
-from preprocesamiento.preprocesamiento import CentradorYOLO, preprocesar_secuencia
-from preprocesamiento.recorrido import listar_clases, listar_videos
+from tea.configuracion import CONFIG
+from tea.preprocesamiento.preprocesamiento import CentradorYOLO, preprocesar_secuencia
+from tea.preprocesamiento.recorrido import listar_clases, listar_videos
 
 INPUT_DIR = CONFIG['input_dir']
 OUTPUT_DIR = CONFIG['frames_dir']   # ver config.py (YOLO + CLAHE)
@@ -91,11 +92,20 @@ def procesar_video(ruta_video, ruta_salida_video, centrador):
     return len(frames_guardados)
 
 
+def limpiar_salida():
+    """Elimina frames de ejecuciones anteriores para que no queden clases ni videos obsoletos."""
+    if os.path.isdir(OUTPUT_DIR):
+        shutil.rmtree(OUTPUT_DIR)
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
+
+
 def main():
     clases = listar_clases(INPUT_DIR)
     print(f"Videos de entrada: '{INPUT_DIR}' | clases: {clases}")
     print(f"Preprocesamiento: YOLO={CONFIG['usar_yolo']}, CLAHE={CONFIG['usar_clahe']} "
           f"-> salida en '{OUTPUT_DIR}'")
+    limpiar_salida()
+    print("  Carpeta de salida limpiada; solo se regenerarán las clases seleccionadas.")
     centrador = CentradorYOLO() if CONFIG['usar_yolo'] else None  # el modelo se carga una sola vez
 
     fallidos = []

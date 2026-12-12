@@ -37,7 +37,7 @@ CONFIG = {
     #            cada clase en la salida de la red), por ejemplo:
     #            'clases': ['ArmFlapping', 'HeadBanging', 'Spinning'],
     # Si se cambian las clases hay que volver a correr extraer_frame y construir_dataset.
-    'clases': None,
+    'clases': ['Aleteo','Balanceo','Giro'],
     'extensiones_video': ('.mp4', '.avi', '.mov', '.mkv', '.webm', '.mpg', '.mpeg', '.wmv'),
 
     # --- Datos ---
@@ -79,7 +79,7 @@ CONFIG = {
     # --- Preprocesamiento de frames (extraer_frame.py / preprocesamiento.py) ---
     # Si cambiás estos valores hay que volver a correr extraer_frame,
     # construir_dataset (y extraer_features_resnet para ResNet).
-    'frames_dir': ruta_proyecto('Frames_TEA_yolo_clahe'),  # carpeta de salida de los frames; usar
+    'frames_dir': ruta_proyecto('Frames_TEA'),  # carpeta de salida de los frames; usar
                                                           # 'Frames_TEA' si ambos filtros están desactivados
     'usar_yolo': False,           # recortar un cuadrado centrado en la persona detectada
     'yolo_modelo': 'yolov8n.pt', # yolov8n = el más liviano; yolov8s/m más precisos y lentos

@@ -10,9 +10,9 @@ from keras.optimizers import Adam
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import classification_report, confusion_matrix
 
-from configuracion import CONFIG
-from entrenamiento.datos import cargar_clases, cargar_split, ruta_resultado
-from modelo.modelo_cnn_lstm import crear_modelo
+from tea.configuracion import CONFIG
+from tea.entrenamiento.datos import cargar_clases, cargar_split, ruta_resultado
+from tea.modelo.modelo_cnn_lstm import crear_modelo
 
 # --- Semilla fija para reproducibilidad ---
 # Sin esto, cada corrida inicializa los pesos de la red y aplica Dropout de

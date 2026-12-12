@@ -11,8 +11,8 @@ import os
 
 import numpy as np
 
-from configuracion import CONFIG
-from modelo.resnet_extractor import crear_extractor_resnet_congelado
+from tea.configuracion import CONFIG
+from tea.modelo.resnet_extractor import crear_extractor_resnet_congelado
 
 
 def _vigente(ruta_features, ruta_fuente):

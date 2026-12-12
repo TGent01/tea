@@ -14,9 +14,10 @@ import tempfile
 import cv2
 import numpy as np
 
-from configuracion import CONFIG
-from preprocesamiento import construir_dataset, extraer_frame
-from preprocesamiento.recorrido import listar_clases, listar_videos
+from tea.configuracion import CONFIG
+from tea.preprocesamiento import extraer_frame
+from tea.preprocesamiento.recorrido import listar_clases, listar_videos
+from tea.preprocesamiento import construir_dataset
 
 SEQUENCE_LENGTH = CONFIG['sequence_length']
 IMAGE_SIZE = CONFIG['image_size']
@@ -106,6 +107,16 @@ def tc_pre_06_secuencia_construir_dataset(salida):
              f"forma: {None if secuencia is None else secuencia.shape}")
 
 
+def tc_pre_07_limpiar_salida_obsoleta(salida):
+    clase_obsoleta = os.path.join(salida, "ClaseObsoleta")
+    os.makedirs(clase_obsoleta)
+    extraer_frame.OUTPUT_DIR = salida
+    extraer_frame.limpiar_salida()
+    ok = not os.path.exists(clase_obsoleta) and os.path.isdir(salida)
+    reportar("TC-PRE-07", "La extracción limpia clases y videos anteriores",
+             ok, "sin carpeta 'ClaseObsoleta'")
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")  # ✔/✘ fallan con la consola cp1252 de Windows
     print("Ejecutando casos de prueba del preprocesamiento...\n")
@@ -120,6 +131,7 @@ def main():
         tc_pre_04_extraccion_frames(raiz, salida)
         tc_pre_05_video_ilegible(raiz, salida)
         tc_pre_06_secuencia_construir_dataset(salida)
+        tc_pre_07_limpiar_salida_obsoleta(salida)
 
     print("\n--- Resumen ---")
     total = len(resultados)

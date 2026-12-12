@@ -6,7 +6,7 @@ clases y en el mismo orden.
 """
 import os
 
-from configuracion import CONFIG
+from tea.configuracion import CONFIG
 
 
 def listar_clases(directorio, clases=None):

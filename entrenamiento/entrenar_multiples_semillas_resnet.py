@@ -17,9 +17,9 @@ from keras.optimizers import Adam
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score, classification_report
 
-from configuracion import CONFIG
-from entrenamiento.datos import cargar_clases, cargar_split
-from modelo.modelo_resnet_lstm import crear_modelo_resnet_lstm
+from tea.configuracion import CONFIG
+from tea.entrenamiento.datos import cargar_clases, cargar_split
+from tea.modelo.modelo_resnet_lstm import crear_modelo_resnet_lstm
 
 semilla_inicio = CONFIG['semilla_inicio']
 semilla_fin = CONFIG['semilla_fin']

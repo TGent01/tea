@@ -4,7 +4,7 @@ from keras.layers import (
 )
 from keras.regularizers import l2 as l2_reg_fn
 
-from configuracion import CONFIG
+from tea.configuracion import CONFIG
 
 SEQUENCE_LENGTH = CONFIG['sequence_length']
 IMAGE_HEIGHT = IMAGE_WIDTH = CONFIG['image_size']
