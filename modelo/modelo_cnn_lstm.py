@@ -1,7 +1,7 @@
 from keras.models import Model
 
-from tea.modelo.cnn_extractor import crear_cnn_extractor
-from tea.modelo.modelo_lstm import crear_lstm_clasificador
+from modelo.cnn_extractor import crear_cnn_extractor
+from modelo.modelo_lstm import crear_lstm_clasificador
 
 
 def crear_modelo(num_clases, usar_bn=False, dropout_cnn=0.3, dropout_lstm=0.3, l2_reg=0.0):

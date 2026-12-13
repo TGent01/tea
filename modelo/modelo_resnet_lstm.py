@@ -1,9 +1,9 @@
 from keras.models import Model
 from keras.layers import Input, TimeDistributed, Dense
 
-from tea.configuracion import CONFIG
-from tea.modelo.modelo_lstm import crear_lstm_clasificador, FEATURE_DIM
-from tea.modelo.resnet_extractor import RESNET_FEATURE_DIM
+from configuracion import CONFIG
+from modelo.modelo_lstm import crear_lstm_clasificador, FEATURE_DIM
+from modelo.resnet_extractor import RESNET_FEATURE_DIM
 
 SEQUENCE_LENGTH = CONFIG['sequence_length']
 

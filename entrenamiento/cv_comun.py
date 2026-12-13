@@ -6,8 +6,8 @@ import numpy as np
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
 from sklearn.model_selection import RepeatedStratifiedKFold, StratifiedGroupKFold, train_test_split
 
-from tea.configuracion import CONFIG
-from tea.entrenamiento.datos import ruta_resultado
+from configuracion import CONFIG
+from entrenamiento.datos import ruta_resultado
 
 
 def cargar_grupos(n_videos):

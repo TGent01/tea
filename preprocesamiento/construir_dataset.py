@@ -14,8 +14,8 @@ import numpy as np
 from keras.utils import to_categorical
 from sklearn.model_selection import train_test_split
 
-from tea.configuracion import CONFIG
-from tea.preprocesamiento.recorrido import listar_clases
+from configuracion import CONFIG
+from preprocesamiento.recorrido import listar_clases
 
 FRAMES_DIR = CONFIG['frames_dir']   # misma carpeta que escribe extraer_frame.py
 DATASET_DIR = CONFIG['dataset_dir']

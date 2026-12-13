@@ -11,7 +11,7 @@ Todos los parámetros se leen de configuracion/config.py (usar_yolo, usar_clahe,
 import cv2
 import numpy as np
 
-from tea.configuracion import CONFIG
+from configuracion import CONFIG
 
 
 def aplicar_clahe(frame_bgr, clip_limit=None, tile_grid=None):

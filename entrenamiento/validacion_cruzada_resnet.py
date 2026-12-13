@@ -14,10 +14,10 @@ import keras
 from keras.callbacks import EarlyStopping
 from keras.optimizers import Adam
 
-from tea.configuracion import CONFIG
-from tea.entrenamiento.cv_comun import cargar_grupos, dividir_validacion, generar_folds, reportar
-from tea.entrenamiento.datos import cargar_clases, cargar_split
-from tea.modelo.modelo_resnet_lstm import crear_modelo_resnet_lstm
+from configuracion import CONFIG
+from entrenamiento.cv_comun import cargar_grupos, dividir_validacion, generar_folds, reportar
+from entrenamiento.datos import cargar_clases, cargar_split
+from modelo.modelo_resnet_lstm import crear_modelo_resnet_lstm
 
 print(f"Configuración usada (config.py):\n{CONFIG}\n")
 

@@ -12,9 +12,9 @@ from keras.optimizers import Adam
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import classification_report, confusion_matrix
 
-from tea.configuracion import CONFIG
-from tea.entrenamiento.datos import cargar_clases, cargar_split, ruta_resultado
-from tea.modelo.modelo_resnet_lstm import crear_modelo_resnet_lstm
+from configuracion import CONFIG
+from entrenamiento.datos import cargar_clases, cargar_split, ruta_resultado
+from modelo.modelo_resnet_lstm import crear_modelo_resnet_lstm
 
 keras.utils.set_random_seed(CONFIG['seed'])
 print(f"Configuración usada en esta corrida:\n{CONFIG}\n")

@@ -19,9 +19,9 @@ from keras.optimizers import Adam
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
 
-from tea.configuracion import CONFIG
-from tea.entrenamiento.datos import cargar_clases, cargar_split, ruta_resultado
-from tea.modelo.modelo_cnn_lstm import crear_modelo
+from configuracion import CONFIG
+from entrenamiento.datos import cargar_clases, cargar_split, ruta_resultado
+from modelo.modelo_cnn_lstm import crear_modelo
 
 ARCHIVO_MODELO = ruta_resultado("mejor_modelo_semillas.keras")
 ARCHIVO_INFO = ruta_resultado("mejor_modelo_semillas.json")

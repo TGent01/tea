@@ -7,7 +7,7 @@ import sys
 
 import numpy as np
 
-from tea.modelo.cnn_extractor import crear_cnn_extractor, SEQUENCE_LENGTH, IMAGE_HEIGHT, IMAGE_WIDTH, CANALES
+from modelo.cnn_extractor import crear_cnn_extractor, SEQUENCE_LENGTH, IMAGE_HEIGHT, IMAGE_WIDTH, CANALES
 
 resultados = []
 

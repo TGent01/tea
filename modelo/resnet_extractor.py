@@ -3,7 +3,7 @@ from keras.layers import Input, TimeDistributed, Resizing, Rescaling, Lambda
 from keras.applications import ResNet50
 from keras.applications.resnet50 import preprocess_input
 
-from tea.configuracion import CONFIG
+from configuracion import CONFIG
 
 SEQUENCE_LENGTH = CONFIG['sequence_length']
 IMAGE_HEIGHT = IMAGE_WIDTH = CONFIG['image_size']

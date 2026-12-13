@@ -14,8 +14,8 @@ import sys
 import cv2
 import numpy as np
 
-from tea.configuracion import CONFIG
-from tea.preprocesamiento.preprocesamiento import CentradorYOLO, preprocesar_secuencia
+from configuracion import CONFIG
+from preprocesamiento.preprocesamiento import CentradorYOLO, preprocesar_secuencia
 
 N_FRAMES = 8
 TAM_VISTA = 160
