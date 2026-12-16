@@ -37,7 +37,7 @@ CONFIG = {
     #            cada clase en la salida de la red), por ejemplo:
     #            'clases': ['ArmFlapping', 'HeadBanging', 'Spinning'],
     # Si se cambian las clases hay que volver a correr extraer_frame y construir_dataset.
-    'clases': ['Aleteo','Balanceo','Giro'],
+    'clases': ['Aleteo','Balanceo','Giro','MovimientoCabeza'],
     'extensiones_video': ('.mp4', '.avi', '.mov', '.mkv', '.webm', '.mpg', '.mpeg', '.wmv'),
 
     # --- Datos ---

@@ -7,11 +7,18 @@ por clase con los videos adentro:
 Los frames se muestrean de forma equiespaciada a lo largo de todo el video.
 Las clases que se procesan se eligen con 'clases' en config.py.
 
+Los videos que ya tienen sus SEQUENCE_LENGTH frames en <frames_dir> se saltean,
+así se pueden agregar clases (o videos) nuevos sin reprocesar los anteriores.
+Si se cambia el preprocesamiento (YOLO, CLAHE, image_size, sequence_length)
+hay que usar --forzar para regenerar todo.
+
 Uso (desde la raíz del proyecto):
-    python -m preprocesamiento.extraer_frame
+    python -m preprocesamiento.extraer_frame            # solo lo que falta
+    python -m preprocesamiento.extraer_frame --forzar   # re-extrae todo
 """
 import glob
 import os
+import sys
 
 import cv2
 import numpy as np
@@ -68,6 +75,14 @@ def leer_frames(ruta_video):
     return frames_crudos
 
 
+def ya_extraido(ruta_salida_video):
+    """True si la carpeta del video ya tiene todos los frames de una corrida anterior."""
+    return all(
+        os.path.isfile(os.path.join(ruta_salida_video, f"frame_{i:02d}.jpg"))
+        for i in range(SEQUENCE_LENGTH)
+    )
+
+
 def procesar_video(ruta_video, ruta_salida_video, centrador):
     """Extrae, preprocesa y guarda los frames de un video. Devuelve cuántos frames se guardaron."""
     os.makedirs(ruta_salida_video, exist_ok=True)
@@ -92,22 +107,37 @@ def procesar_video(ruta_video, ruta_salida_video, centrador):
 
 
 def main():
+    forzar = '--forzar' in sys.argv[1:]
     clases = listar_clases(INPUT_DIR)
     print(f"Videos de entrada: '{INPUT_DIR}' | clases: {clases}")
     print(f"Preprocesamiento: YOLO={CONFIG['usar_yolo']}, CLAHE={CONFIG['usar_clahe']} "
           f"-> salida en '{OUTPUT_DIR}'")
-    centrador = CentradorYOLO() if CONFIG['usar_yolo'] else None  # el modelo se carga una sola vez
+    if forzar:
+        print("Modo --forzar: se re-extraen todos los videos.")
+
+    centrador = None  # YOLO se carga recién cuando haga falta procesar un video
 
     fallidos = []
     for categoria in clases:
         ruta_categoria = os.path.join(INPUT_DIR, categoria)
         videos = listar_videos(ruta_categoria)
-        print(f"--- Procesando categoría: {categoria} ({len(videos)} videos) ---")
 
+        pendientes = []
         for video in videos:
-            nombre_video = os.path.splitext(video)[0]
-            ruta_salida_video = os.path.join(OUTPUT_DIR, categoria, nombre_video)
+            ruta_salida_video = os.path.join(OUTPUT_DIR, categoria, os.path.splitext(video)[0])
+            if forzar or not ya_extraido(ruta_salida_video):
+                pendientes.append((video, ruta_salida_video))
 
+        if not pendientes:
+            print(f"--- {categoria}: ya extraída ({len(videos)} videos), se saltea ---")
+            continue
+        print(f"--- Procesando categoría: {categoria} ({len(pendientes)} de {len(videos)} "
+              f"videos pendientes) ---")
+
+        if centrador is None and CONFIG['usar_yolo']:
+            centrador = CentradorYOLO()  # el modelo se carga una sola vez
+
+        for video, ruta_salida_video in pendientes:
             guardados = procesar_video(os.path.join(ruta_categoria, video), ruta_salida_video, centrador)
             if guardados < SEQUENCE_LENGTH:
                 fallidos.append(f"{categoria}/{video}")
