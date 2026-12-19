@@ -37,7 +37,7 @@ CONFIG = {
     #            cada clase en la salida de la red), por ejemplo:
     #            'clases': ['ArmFlapping', 'HeadBanging', 'Spinning'],
     # Si se cambian las clases hay que volver a correr extraer_frame y construir_dataset.
-    'clases': ['Aleteo','Balanceo','Giro','MovimientoCabeza'],
+    'clases': ['Aleteo','Balanceo','Giro'],
     'extensiones_video': ('.mp4', '.avi', '.mov', '.mkv', '.webm', '.mpg', '.mpeg', '.wmv'),
 
     # --- Datos ---
@@ -74,7 +74,7 @@ CONFIG = {
     # Usa todos los videos juntos (train + test) repartidos en 'kfold_splits' folds
     # estratificados por clase; cada video se evalúa exactamente una vez por repetición.
     'kfold_splits': 5,
-    'kfold_repeticiones': 1,     # >1 repite el k-fold con otro reparto (más estable, más lento)
+    'kfold_repeticiones': 3,     # >1 repite el k-fold con otro reparto (más estable, más lento)
 
     # --- Preprocesamiento de frames (extraer_frame.py / preprocesamiento.py) ---
     # Si cambiás estos valores hay que volver a correr extraer_frame,
