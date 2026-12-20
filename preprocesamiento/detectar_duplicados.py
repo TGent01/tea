@@ -16,11 +16,13 @@ Uso (desde la raíz del proyecto, después de extraer_features_resnet):
     python -m preprocesamiento.detectar_duplicados                      # ver pares
     python -m preprocesamiento.detectar_duplicados --proponer-origen 0.90
     python -m preprocesamiento.detectar_duplicados --desde-csv
+    python -m preprocesamiento.detectar_duplicados --desde-nombres     # tras renombrar_por_origen
     python -m preprocesamiento.detectar_duplicados --borrar-grupos       # volver a sin grupos
 """
 import argparse
 import csv
 import os
+import re
 
 import cv2
 import numpy as np
@@ -154,9 +156,26 @@ def grupos_desde_csv(nombres):
     return np.array([ids[mapa[n]] for n in nombres], dtype=np.int32)
 
 
+def grupos_desde_nombres(nombres):
+    """Grupo = el gNN del nombre (v_Clase_gNN_cMM). Es global: g07 en dos clases es el mismo origen."""
+    grupos, sin_g = [], []
+    for n in nombres:
+        m = re.search(r"_g(\d+)_c\d+$", n)
+        if m is None:
+            sin_g.append(n)
+        else:
+            grupos.append(int(m.group(1)))
+    if sin_g:
+        raise SystemExit(f"{len(sin_g)} videos no tienen el formato v_Clase_gNN_cMM, por ejemplo: {sin_g[:5]}")
+    ids = {g: k for k, g in enumerate(dict.fromkeys(grupos))}
+    return np.array([ids[g] for g in grupos], dtype=np.int32)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument('--top', type=int, default=30, help='cuántos pares mostrar (default 30)')
+    p.add_argument('--desde-nombres', action='store_true',
+                   help='guardar grupos.npy leyendo el grupo del nombre (v_Clase_gNN_cMM)')
     p.add_argument('--proponer-origen', type=float, metavar='U',
                    help='proponer el video de origen de cada clip (similitud >= U) en origen_videos.csv')
     p.add_argument('--desde-csv', action='store_true',
@@ -181,14 +200,14 @@ def main():
     print("Asociando cada video con su nombre...")
     nombres = nombres_en_orden(y_train, y_test)
     if nombres is None:
-        if args.proponer_origen is not None or args.desde_csv:
+        if args.proponer_origen is not None or args.desde_csv or args.desde_nombres:
             raise SystemExit(f"No pude asociar los videos con sus nombres (¿cambió '{FRAMES_DIR}' desde "
                              "construir_dataset?). Volvé a correr construir_dataset y extraer_features_resnet.")
         print("AVISO: no pude asociar cada video con su nombre; se muestran índices.\n")
         nombres = [f"{clases[c]}/#{i}" for i, c in enumerate(y)]
 
-    if args.desde_csv:
-        grupos = grupos_desde_csv(nombres)
+    if args.desde_csv or args.desde_nombres:
+        grupos = grupos_desde_nombres(nombres) if args.desde_nombres else grupos_desde_csv(nombres)
         tamanos = np.bincount(grupos)
         np.save(RUTA_GRUPOS, grupos)
         print(f"{len(tamanos)} orígenes ({(tamanos > 1).sum()} con más de un clip, "
