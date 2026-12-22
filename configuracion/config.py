@@ -52,13 +52,13 @@ CONFIG = {
     'seed': 42,                  # semilla fija, para que una misma corrida sea reproducible
 
     # --- Salidas (modelos .keras y resultados .json) ---
-    'resultados_dir': ruta_proyecto('resultados'),
+    'resultados_dir': ruta_proyecto(os.environ.get('RESULTADOS_DIR', 'resultados')),
 
     # --- Entrenamiento ---
     'batch_size': 8,
     'learning_rate': 5e-4,
     'clipnorm': 1.0,             # recorte de gradiente, protección extra con este learning rate
-    'epochs': 100,
+    'epochs': 500,
     'early_stopping_patience': 15,
 
     # --- Búsqueda de semillas (entrenar_multiples_semillas*.py) ---

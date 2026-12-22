@@ -23,7 +23,7 @@ print(f"Configuración usada (config.py):\n{CONFIG}\n")
 
 X = np.concatenate([cargar_split(s, "_resnet_features")[0] for s in ("train", "test")], axis=0)
 X_espejo = np.concatenate([cargar_split(s, "_resnet_features_espejo")[0] for s in ("train", "test")], axis=0)
-y = np.concatenate([cargar_split(s)[1] for s in ("train", "test")], axis=0)
+y = np.concatenate([cargar_split(s, "_resnet_features")[1] for s in ("train", "test")], axis=0)
 CLASES = cargar_clases()
 
 y_int = np.argmax(y, axis=1)
