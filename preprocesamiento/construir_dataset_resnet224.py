@@ -25,6 +25,8 @@ opcionales los reemplazan para una corrida puntual:
     python -m preprocesamiento.construir_dataset_resnet224
     python -m preprocesamiento.construir_dataset_resnet224 --yolo --yolo-margen 0.6 \\
         --salida ../dataset_resnet224_yolo
+    # revisar los recortes (una tira de 8 fotogramas por video):
+    python -m preprocesamiento.construir_dataset_resnet224 --muestras muestras_recorte
 
 Después, para entrenar:
     DATASET_DIR=<dataset_resnet224_dir>  python -m entrenamiento.validacion_cruzada_resnet
@@ -162,6 +164,14 @@ def main():
     p.add_argument("--yolo-modo", choices=CentradorYOLO.MODOS, default=CONFIG['yolo_modo'])
     p.add_argument("--yolo-margen", type=float, default=CONFIG['yolo_margen'],
                    help="margen alrededor de la caja (0.3 = 30 %%); subirlo si corta las manos")
+    p.add_argument("--yolo-modelo", default=CONFIG['yolo_modelo'],
+                   help="modelo YOLO; uno de pose (ej. yolov8n-pose.pt) amplía la caja a las manos")
+    p.add_argument("--yolo-rellenar", action=argparse.BooleanOptionalAction,
+                   default=CONFIG.get('yolo_rellenar', True),
+                   help="completar con negro si el recorte no entra en el video (en vez de cortar)")
+    p.add_argument("--muestras", metavar="CARPETA",
+                   help="guardar en CARPETA una tira de 8 fotogramas 224x224 por video, para "
+                        "revisar que el recorte no corte las manos")
     args = p.parse_args()
 
     salida = os.path.abspath(args.salida)
@@ -174,8 +184,10 @@ def main():
              "clahe_clip_limit": CONFIG['clahe_clip_limit'], "clahe_tile_grid": CONFIG['clahe_tile_grid'],
              "yolo": args.yolo, "yolo_modo": args.yolo_modo if args.yolo else None,
              "yolo_margen": args.yolo_margen if args.yolo else None,
-             "yolo_modelo": CONFIG['yolo_modelo'] if args.yolo else None,
-             "yolo_conf": CONFIG['yolo_conf'] if args.yolo else None}
+             "yolo_modelo": args.yolo_modelo if args.yolo else None,
+             "yolo_conf": CONFIG['yolo_conf'] if args.yolo else None,
+             "yolo_rellenar": args.yolo_rellenar if args.yolo else None,
+             "yolo_kp_conf": CONFIG.get('yolo_kp_conf', 0.3) if args.yolo else None}
     ruta_firma = os.path.join(cache, "firma.json")
     if os.path.exists(ruta_firma):
         with open(ruta_firma, encoding="utf-8") as fh:
@@ -187,7 +199,8 @@ def main():
         with open(ruta_firma, "w", encoding="utf-8") as fh:
             json.dump(firma, fh, indent=2)
 
-    yolo_txt = f"sí ({args.yolo_modo}, margen {args.yolo_margen})" if args.yolo else "no"
+    yolo_txt = (f"sí ({args.yolo_modelo}, {args.yolo_modo}, margen {args.yolo_margen}, "
+                f"rellenar={args.yolo_rellenar})" if args.yolo else "no")
     print(f"Videos: {CONFIG['input_dir']}\nSalida: {salida}\n"
           f"Fotogramas: {SEQ} de {TAM}x{TAM} | CLAHE={CONFIG['usar_clahe']} | YOLO={yolo_txt}")
 
@@ -212,7 +225,10 @@ def main():
         print(f"Grupos: {len(set(grupos.tolist()))}\n")
 
     # --- Características, un video por vez (con caché para retomar) ---
-    centrador = CentradorYOLO(modo=args.yolo_modo, margen=args.yolo_margen) if args.yolo else None
+    centrador = (CentradorYOLO(modelo=args.yolo_modelo, modo=args.yolo_modo, margen=args.yolo_margen,
+                               rellenar=args.yolo_rellenar) if args.yolo else None)
+    if args.muestras:
+        os.makedirs(args.muestras, exist_ok=True)
     resnet = None
     sin_deteccion, pocas = [], []
     en_cache = 0
@@ -227,6 +243,10 @@ def main():
             sys.exit(f"{nombre}: se leyeron {len(frames)} fotogramas en lugar de {SEQ}. "
                      f"Revisá el video o sacalo de {CONFIG['input_dir']} y volvé a correr.")
         fotogramas, detectados = preparar_fotogramas(frames, centrador)
+        if args.muestras:
+            tira = np.hstack(fotogramas[np.linspace(0, SEQ - 1, 8, dtype=int)])
+            cv2.imwrite(os.path.join(args.muestras, nombre.replace("/", "__") + ".jpg"),
+                        cv2.cvtColor(tira, cv2.COLOR_RGB2BGR))
         if resnet is None:
             print("Cargando ResNet50 preentrenado...")
             resnet = crear_resnet()

@@ -82,8 +82,13 @@ CONFIG = {
     'frames_dir': ruta_proyecto(os.environ.get('FRAMES_DIR','Frames_TEA')),  # carpeta de salida de los frames; usar
                                                           # 'Frames_TEA' si ambos filtros están desactivados
     'usar_yolo': False,           # recortar un cuadrado centrado en la persona detectada
-    'yolo_modelo': 'yolov8n.pt', # yolov8n = el más liviano; yolov8s/m más precisos y lentos
+    'yolo_modelo': 'yolov8n-pose.pt',  # modelo de pose: amplía la caja a muñecas y manos para
+                                 # no cortarlas (con 'yolov8n.pt' se usa solo la caja de persona);
+                                 # yolov8s/m-pose más precisos y lentos
     'yolo_conf': 0.25,           # confianza mínima de detección
+    'yolo_kp_conf': 0.3,         # confianza mínima de un punto clave (muñeca, codo...) para usarlo
+    'yolo_rellenar': True,       # si el recorte no entra en el video, completar con negro en vez
+                                 # de achicarlo (achicarlo corta los brazos abiertos a los costados)
     'yolo_modo': 'fijo',         # 'fijo': un recorte por video que abarca todos los movimientos
                                  #         del niño (nunca lo corta);
                                  # 'seguimiento': el recorte sigue al niño frame a frame

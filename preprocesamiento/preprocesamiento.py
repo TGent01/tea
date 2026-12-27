@@ -3,6 +3,8 @@
 Orden aplicado a cada secuencia de frames de un video (a resolución original):
     1. YOLO detecta a la persona y se recorta un cuadrado centrado en ella
        (un recorte fijo por video, o uno que la sigue frame a frame: ver 'yolo_modo').
+       Con un modelo de pose la caja se amplía a las manos; con 'yolo_rellenar' el
+       cuadrado se completa con negro si no entra en el video, en vez de cortar.
     2. CLAHE mejora el contraste local (sobre el canal de luminosidad L, para no alterar los colores).
     3. Se redimensiona a image_size x image_size.
 
@@ -39,37 +41,90 @@ class CentradorYOLO:
         usan la primera caja encontrada) y la caja se suaviza con un promedio
         móvil exponencial para evitar saltos bruscos entre frames.
     Si en todo el video no hay ninguna detección, se devuelven los frames sin recortar.
+
+    Para no cortar las manos:
+      - con un modelo de pose (yolov8n-pose.pt, etc.) la caja se amplía para incluir los
+        puntos clave del cuerpo y una estimación de la punta de cada mano (se prolonga el
+        antebrazo codo -> muñeca). La caja de persona de YOLO suele dejar afuera las manos
+        cuando están extendidas o movidas (borrosas), justo lo que pasa en el aleteo;
+      - con 'rellenar', si el cuadrado necesario no entra en el fotograma (ej. brazos
+        abiertos en un video apaisado) se completa con negro en vez de achicarlo hasta el
+        lado menor del video, que era lo que cortaba los costados.
     """
 
     MODOS = ('fijo', 'seguimiento')
+    # Puntos clave COCO: 7/8 = codo izq./der., 9/10 = muñeca izq./der.
+    BRAZOS = ((7, 9), (8, 10))
+    # La mano mide ~0.75 del antebrazo; se usa algo más para tener margen.
+    FACTOR_MANO = 0.8
 
-    def __init__(self, modelo=None, conf=None, margen=None, suavizado=None, modo=None):
+    def __init__(self, modelo=None, conf=None, margen=None, suavizado=None, modo=None,
+                 rellenar=None, kp_conf=None):
         self.nombre_modelo = modelo or CONFIG['yolo_modelo']
         self.conf = CONFIG['yolo_conf'] if conf is None else conf
         self.margen = CONFIG['yolo_margen'] if margen is None else margen
         self.suavizado = CONFIG['yolo_suavizado'] if suavizado is None else suavizado
         self.modo = modo or CONFIG['yolo_modo']
+        self.rellenar = CONFIG.get('yolo_rellenar', True) if rellenar is None else rellenar
+        self.kp_conf = CONFIG.get('yolo_kp_conf', 0.3) if kp_conf is None else kp_conf
         if self.modo not in self.MODOS:
             raise ValueError(f"yolo_modo debe ser uno de {self.MODOS}, no '{self.modo}'")
         self._yolo = None  # se carga recién en la primera detección
 
     def _detectar(self, frame):
-        """Devuelve un array (N, 4) con cajas [x1, y1, x2, y2] de personas."""
+        """Devuelve un array (N, 4) con cajas [x1, y1, x2, y2] de personas.
+
+        Si el modelo es de pose, cada caja ya viene ampliada a los puntos clave y las manos.
+        """
         if self._yolo is None:
             from ultralytics import YOLO  # import tardío: solo si se usa YOLO
             self._yolo = YOLO(self.nombre_modelo)
         resultado = self._yolo.predict(frame, classes=[0], conf=self.conf, verbose=False)[0]
-        return resultado.boxes.xyxy.cpu().numpy()
+        cajas = resultado.boxes.xyxy.cpu().numpy().reshape(-1, 4)
+        puntos = getattr(resultado, 'keypoints', None)
+        if puntos is not None and len(cajas):
+            puntos = puntos.data.cpu().numpy()            # (N, 17, 3): x, y, confianza
+            cajas = np.array([self._ampliar_con_pose(c, p) for c, p in zip(cajas, puntos)])
+        return cajas
+
+    def _ampliar_con_pose(self, caja, puntos):
+        """Une la caja con los puntos clave confiables y la punta estimada de cada mano."""
+        if puntos.shape[-1] == 3:
+            ok = puntos[:, 2] >= self.kp_conf
+        else:                                              # modelo sin confianza por punto
+            ok = np.any(puntos[:, :2] > 0, axis=1)
+        xy = [caja[:2], caja[2:]] + list(puntos[ok, :2])
+        for codo, muneca in self.BRAZOS:
+            if ok[codo] and ok[muneca]:
+                xy.append(puntos[muneca, :2] + self.FACTOR_MANO * (puntos[muneca, :2] - puntos[codo, :2]))
+            elif ok[muneca]:                               # sin codo: margen fijo alrededor de la muñeca
+                d = 0.15 * max(caja[2] - caja[0], caja[3] - caja[1])
+                xy += [puntos[muneca, :2] - d, puntos[muneca, :2] + d]
+        xy = np.array(xy, dtype=float)
+        return np.concatenate([xy.min(axis=0), xy.max(axis=0)])
+
+    @staticmethod
+    def _inicio(centro, lado, dim):
+        """Primer píxel del recorte en un eje: dentro del fotograma si entra, centrado si no."""
+        if lado <= dim:
+            return int(round(np.clip(centro - lado / 2, 0, dim - lado)))
+        return (dim - lado) // 2                          # negativo: se rellena a ambos lados
 
     def _recortar(self, frame, caja):
         h, w = frame.shape[:2]
-        x1, y1, x2, y2 = caja
-        cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
+        x1, y1, x2, y2 = np.clip(caja, 0, [w, h, w, h])  # la caja ampliada puede salirse del cuadro
         lado = max(x2 - x1, y2 - y1) * (1 + self.margen)
-        lado = int(max(8, round(min(lado, h, w))))
-        x0 = int(round(np.clip(cx - lado / 2, 0, w - lado)))
-        y0 = int(round(np.clip(cy - lado / 2, 0, h - lado)))
-        return frame[y0:y0 + lado, x0:x0 + lado]
+        tope = max(h, w) if self.rellenar else min(h, w)
+        lado = int(max(8, round(min(lado, tope))))
+        x0 = self._inicio((x1 + x2) / 2, lado, w)
+        y0 = self._inicio((y1 + y2) / 2, lado, h)
+        fx0, fy0 = max(x0, 0), max(y0, 0)
+        fx1, fy1 = min(x0 + lado, w), min(y0 + lado, h)
+        recorte = frame[fy0:fy1, fx0:fx1]
+        if recorte.shape[:2] != (lado, lado):
+            recorte = cv2.copyMakeBorder(recorte, fy0 - y0, y0 + lado - fy1, fx0 - x0, x0 + lado - fx1,
+                                         cv2.BORDER_CONSTANT, value=0)
+        return recorte
 
     def centrar_secuencia(self, frames):
         """Devuelve (frames_recortados, cantidad_de_frames_con_deteccion)."""
